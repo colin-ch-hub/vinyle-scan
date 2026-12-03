@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Vinyle Scan</title>
+  <meta name="description" content="Scan the barcode on a record sleeve, identify the pressing and keep track of your vinyl collection.">
+  <meta name="theme-color" content="#16130f">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <h1><img src="icons/icon.svg" alt="" width="28" height="28"> Vinyle Scan</h1>
+    <nav class="tabs" role="tablist">
+      <button role="tab" id="tab-scan" aria-controls="view-scan" aria-selected="true">Scan</button>
+      <button role="tab" id="tab-collection" aria-controls="view-collection" aria-selected="false">Collection <span id="count" class="badge">0</span></button>
+      <button role="tab" id="tab-settings" aria-controls="view-settings" aria-selected="false">Settings</button>
+    </nav>
+  </header>
+
+  <main>
+    <section id="view-scan" role="tabpanel" aria-labelledby="tab-scan">
+      <div class="camera">
+        <video id="video" playsinline muted></video>
+        <div class="reticle" aria-hidden="true"></div>
+        <p id="camera-hint" class="camera-hint">Point the camera at the barcode on the back of the sleeve.</p>
+      </div>
+      <div class="row">
+        <button id="btn-camera" class="primary">Start camera</button>
+        <button id="btn-torch" hidden>Torch</button>
+      </div>
+
+      <form id="manual" class="row" autocomplete="off">
+        <input id="manual-code" inputmode="numeric" pattern="[0-9 \-]*" placeholder="…or type the barcode" aria-label="Barcode">
+        <button type="submit">Look up</button>
+      </form>
+
+      <p id="status" class="status" role="status" aria-live="polite"></p>
+      <ul id="results" class="cards"></ul>
+    </section>
+
+    <section id="view-collection" role="tabpanel" aria-labelledby="tab-collection" hidden>
+      <div class="row">
+        <input id="search" type="search" placeholder="Search artist, title, label, cat. no…" aria-label="Search the collection">
+        <select id="sort" aria-label="Sort by">
+          <option value="added">Recently added</option>
+          <option value="artist">Artist</option>
+          <option value="title">Title</option>
+          <option value="year">Year</option>
+        </select>
+      </div>
+      <p id="collection-empty" class="muted">Your collection is empty. Scan a sleeve to add your first record.</p>
+      <ul id="collection" class="cards"></ul>
+    </section>
+
+    <section id="view-settings" role="tabpanel" aria-labelledby="tab-settings" hidden>
+      <h2>Discogs</h2>
+      <p class="muted">Lookups use MusicBrainz, which needs no account. Add a Discogs personal access token to search Discogs as well; it usually knows more vinyl pressings. Create one at
+        <a href="https://www.discogs.com/settings/developers" target="_blank" rel="noopener">discogs.com/settings/developers</a>.
+        The token is kept only in this browser.</p>
+      <form id="settings" class="row" autocomplete="off">
+        <input id="discogs-token" type="password" placeholder="Discogs token" aria-label="Discogs token">
+        <button type="submit">Save</button>
+      </form>
+
+      <h2>Your data</h2>
+      <p class="muted">The collection is stored in this browser only. Export it to keep a backup or move it to another device.</p>
+      <div class="row wrap">
+        <button id="btn-export-json">Export JSON</button>
+        <button id="btn-export-csv">Export CSV</button>
+        <label class="button">Import JSON<input id="import-file" type="file" accept="application/json,.json" hidden></label>
+      </div>
+    </section>
+  </main>
+
+  <template id="card-template">
+    <li class="card">
+      <img class="cover" alt="" loading="lazy">
+      <div class="info">
+        <p class="title"></p>
+        <p class="artist"></p>
+        <p class="meta"></p>
+        <div class="extra"></div>
+        <div class="actions"></div>
+      </div>
+    </li>
+  </template>
+
+  <div id="toast" class="toast" role="status" hidden></div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
