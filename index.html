@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Vinyle Scan</title>
+  <meta name="description" content="Qui a quel vinyle dans le groupe : scanne ta collection, tiens ta liste d'envies, évite les doublons en cadeau.">
+  <meta name="theme-color" content="#16130f">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Vinyle Scan">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <!-- ========== Connexion ========== -->
+  <section id="login" class="login" hidden>
+    <img src="icons/icon.svg" alt="" width="88" height="88">
+    <h1>Vinyle Scan</h1>
+    <p class="muted">Qui a quel vinyle dans la bande, pour offrir sans doublon.</p>
+
+    <form id="form-group" class="stack" autocomplete="off">
+      <label for="group-code">Code du groupe</label>
+      <input id="group-code" autocapitalize="none" autocorrect="off" spellcheck="false" minlength="4" maxlength="64" required placeholder="ex. disquaires-du-jeudi">
+      <button type="submit" class="primary">Continuer</button>
+    </form>
+
+    <div id="pick-member" class="stack" hidden>
+      <p id="group-info" class="muted"></p>
+      <div id="member-buttons" class="member-buttons"></div>
+      <form id="form-member" class="stack" autocomplete="off">
+        <label for="member-name">Nouveau ? Ton prénom</label>
+        <div class="row">
+          <input id="member-name" maxlength="30" required placeholder="Prénom">
+          <button type="submit" class="primary">C'est moi</button>
+        </div>
+      </form>
+      <button id="btn-other-group" class="link">Changer de code</button>
+    </div>
+    <p id="login-status" class="status" role="status" aria-live="polite"></p>
+  </section>
+
+  <!-- ========== App ========== -->
+  <div id="app" hidden>
+    <header class="topbar">
+      <div class="topline">
+        <h1><img src="icons/icon.svg" alt="" width="26" height="26"> Vinyle Scan</h1>
+        <button id="btn-me" class="chip" aria-label="Réglages"></button>
+      </div>
+      <nav class="tabs" role="tablist">
+        <button role="tab" data-tab="scan">Scanner</button>
+        <button role="tab" data-tab="collection">Collection <span class="badge" id="count-collection">0</span></button>
+        <button role="tab" data-tab="wishlist">Envies <span class="badge" id="count-wishlist">0</span></button>
+        <button role="tab" data-tab="friends">Potes</button>
+      </nav>
+    </header>
+
+    <div id="local-banner" class="banner" hidden>
+      Mode local : les données restent sur ce téléphone, sans partage avec les potes.
+    </div>
+
+    <main>
+      <!-- Scanner -->
+      <section data-view="scan" role="tabpanel">
+        <div class="camera">
+          <video id="video" playsinline muted></video>
+          <div class="reticle" aria-hidden="true"></div>
+          <p class="camera-hint">Vise le code-barres au dos de la pochette.</p>
+        </div>
+        <div class="row">
+          <button id="btn-camera" class="primary grow">Scanner</button>
+          <button id="btn-torch" hidden>Lampe</button>
+        </div>
+
+        <form id="form-barcode" class="row" autocomplete="off">
+          <input id="barcode" inputmode="numeric" placeholder="…ou tape le code-barres" aria-label="Code-barres">
+          <button type="submit">OK</button>
+        </form>
+        <form id="form-search" class="row" autocomplete="off">
+          <input id="search-text" type="search" placeholder="Pas de code-barres ? Artiste, titre…" aria-label="Recherche par nom">
+          <button type="submit">Chercher</button>
+        </form>
+
+        <div id="alert" class="alert" hidden></div>
+        <p id="status" class="status" role="status" aria-live="polite"></p>
+        <ul id="results" class="cards"></ul>
+      </section>
+
+      <!-- Ma collection -->
+      <section data-view="collection" role="tabpanel" hidden>
+        <div class="row">
+          <input id="filter-collection" type="search" placeholder="Filtrer" aria-label="Filtrer ma collection">
+          <select id="sort-collection" aria-label="Trier">
+            <option value="added">Date d'ajout</option>
+            <option value="artist">Artiste</option>
+          </select>
+        </div>
+        <p class="empty muted">Ta collection est vide. Scanne un disque pour commencer.</p>
+        <ul id="list-collection" class="cards"></ul>
+      </section>
+
+      <!-- Mes envies -->
+      <section data-view="wishlist" role="tabpanel" hidden>
+        <p class="muted small">Les disques que tu aimerais recevoir. Tes potes la consultent avant d'acheter un cadeau.</p>
+        <p class="empty muted">Ta liste d'envies est vide. Scanne ou cherche un disque, puis « Envies ».</p>
+        <ul id="list-wishlist" class="cards"></ul>
+      </section>
+
+      <!-- Potes -->
+      <section data-view="friends" role="tabpanel" hidden>
+        <ul id="list-friends" class="friends"></ul>
+        <div id="friend-detail" hidden>
+          <button id="btn-back" class="link">← Tous les potes</button>
+          <h2 id="friend-name"></h2>
+          <div class="segmented" role="tablist">
+            <button data-friend-list="wishlist" aria-selected="true">Envies <span class="badge" id="friend-count-wishlist"></span></button>
+            <button data-friend-list="collection" aria-selected="false">Collection <span class="badge" id="friend-count-collection"></span></button>
+          </div>
+          <p id="friend-empty" class="muted"></p>
+          <ul id="list-friend" class="cards"></ul>
+        </div>
+      </section>
+
+      <!-- Réglages -->
+      <section data-view="settings" role="tabpanel" hidden>
+        <h2>Réglages</h2>
+        <p id="settings-who" class="muted"></p>
+        <div class="row wrap">
+          <button id="btn-switch-member">Changer de prénom</button>
+          <button id="btn-logout">Quitter le groupe</button>
+        </div>
+
+        <h2>Discogs (recommandé)</h2>
+        <p class="muted small">Discogs connaît bien plus de pressages vinyle. Sans clé, l'app utilise MusicBrainz.
+          Crée un jeton gratuit sur <a href="https://www.discogs.com/settings/developers" target="_blank" rel="noopener">discogs.com/settings/developers</a>
+          (« Generate new token ») et colle-le ici. Il reste sur ce téléphone.</p>
+        <form id="form-discogs" class="row" autocomplete="off">
+          <input id="discogs-token" type="password" placeholder="Jeton Discogs" aria-label="Jeton Discogs">
+          <button type="submit">Enregistrer</button>
+        </form>
+
+        <h2>Installer l'app</h2>
+        <p class="muted small">iPhone : bouton Partager de Safari → « Sur l'écran d'accueil ».
+          Android : menu de Chrome → « Ajouter à l'écran d'accueil ».</p>
+      </section>
+    </main>
+  </div>
+
+  <template id="card-template">
+    <li class="card">
+      <img class="cover" alt="" loading="lazy">
+      <div class="info">
+        <p class="title"></p>
+        <p class="artist"></p>
+        <p class="meta"></p>
+        <div class="actions"></div>
+      </div>
+    </li>
+  </template>
+
+  <div id="toast" class="toast" role="status" hidden></div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
