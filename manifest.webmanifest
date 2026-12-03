@@ -1,7 +1,7 @@
 {
   "name": "Vinyle Scan",
   "short_name": "Vinyle Scan",
-  "description": "Scan record barcodes and keep track of your vinyl collection.",
+  "description": "Qui a quel vinyle dans le groupe : collection, envies, alerte doublon.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

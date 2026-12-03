@@ -192,3 +192,67 @@ input:focus, select:focus, button:focus-visible { outline: 2px solid var(--accen
 @media (max-width: 420px) {
   .cover { width: 72px; height: 72px; }
 }
+
+/* ---------- v2: groupe, envies, potes ---------- */
+[hidden] { display: none !important; }
+.small { font-size: .88rem; }
+.grow { flex: 1; }
+
+.login {
+  max-width: 420px;
+  margin: 0 auto;
+  padding: calc(env(safe-area-inset-top) + 48px) 24px 32px;
+  text-align: center;
+}
+.login h1 { justify-content: center; font-size: 1.8rem; margin: 12px 0 4px; }
+.stack { display: flex; flex-direction: column; gap: 10px; margin-top: 24px; text-align: left; }
+.stack label { color: var(--muted); font-size: .9rem; }
+.member-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+.member-buttons button { flex: 1 1 40%; padding: 14px; font-size: 1.05rem; }
+button.link { background: none; border: 0; color: var(--accent); padding: 8px 0; text-align: left; }
+
+.topline { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.topline h1 { margin-bottom: 4px; }
+.chip { padding: 6px 12px; border-radius: 99px; font-size: .9rem; max-width: 50%; overflow: hidden; text-overflow: ellipsis; }
+
+.banner {
+  background: #3a2a10;
+  color: #f2d39a;
+  font-size: .85rem;
+  padding: 8px 16px;
+  text-align: center;
+}
+
+.alert {
+  margin: 12px 0;
+  padding: 12px 14px;
+  border-radius: var(--radius);
+  border: 1px solid var(--line);
+  background: var(--panel);
+}
+.alert p { margin: 0; }
+.alert p + p { margin-top: 4px; }
+.alert .big { font-size: 1.15rem; font-weight: 700; }
+.alert.owned { border-color: var(--danger); background: #3a1c18; }
+.alert.free { border-color: #4f9a5a; background: #16301b; }
+.alert.free .big { color: #8fdc9a; }
+.alert.owned .big { color: #ff9c90; }
+
+.friends { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+.friends button {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  text-align: left;
+  padding: 14px 16px;
+}
+.friends .name { font-weight: 600; font-size: 1.05rem; }
+.friends .counts { color: var(--muted); font-size: .85rem; }
+
+.segmented { display: flex; gap: 4px; margin: 8px 0 12px; background: var(--panel); border-radius: var(--radius); padding: 4px; }
+.segmented button { flex: 1; border: 0; background: none; color: var(--muted); padding: 8px; }
+.segmented button[aria-selected="true"] { background: var(--line); color: var(--text); }
+
+.who { font-size: .8rem; color: var(--muted); }
+.who strong { color: var(--accent); font-weight: 600; }
