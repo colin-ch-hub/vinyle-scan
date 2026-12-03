@@ -46,9 +46,9 @@ export class LocalStore {
   #read() {
     try {
       const d = JSON.parse(this.storage.getItem(this.key) ?? 'null');
-      if (d && Array.isArray(d.members) && Array.isArray(d.items)) return { packs: [], ...d };
+      if (d && Array.isArray(d.members) && Array.isArray(d.items)) return { packs: [], trades: [], ...d };
     } catch { /* fall through */ }
-    return { members: [], items: [], packs: [] };
+    return { members: [], items: [], packs: [], trades: [] };
   }
 
   #write(d) { this.storage.setItem(this.key, JSON.stringify(d)); }
@@ -100,6 +100,31 @@ export class LocalStore {
     d.packs.push(pack);
     this.#write(d);
     return pack;
+  }
+
+  async listTrades() {
+    return this.#read().trades.slice().sort((a, b) => a.created_at.localeCompare(b.created_at));
+  }
+
+  async proposeTrade(fromMember, toMember, giveCard, wantCard) {
+    const d = this.#read();
+    const trade = { id: uuid(), group_code: this.groupCode, from_member: fromMember, to_member: toMember,
+      give_card: giveCard, want_card: wantCard, status: 'pending', created_at: new Date().toISOString(), decided_at: null };
+    d.trades.push(trade);
+    this.#write(d);
+    return trade;
+  }
+
+  async respondTrade(tradeId, memberId, action) {
+    const d = this.#read();
+    const t = d.trades.find((x) => x.id === tradeId);
+    if (!t) throw new Error('Échange introuvable');
+    if (t.status !== 'pending') throw new Error('Cet échange est déjà terminé');
+    if (action === 'cancel' ? memberId !== t.from_member : memberId !== t.to_member) throw new Error('Pas ton échange');
+    t.status = { accept: 'accepted', decline: 'declined', cancel: 'cancelled' }[action];
+    t.decided_at = new Date().toISOString();
+    this.#write(d);
+    return t;
   }
 
   async moveToCollection(id) {
@@ -203,6 +228,39 @@ export class SupabaseStore {
       if (/\b404\b|PGRST202|open_pack/.test(err.message)) {
         throw new Error('Les packs ne sont pas encore activés dans la base (supabase/packs.sql).');
       }
+      throw err;
+    }
+  }
+
+  async listTrades() {
+    try {
+      return await this.#all('trades?select=*&order=created_at.asc');
+    } catch (err) {
+      if (/\b404\b|PGRST205|trades/.test(err.message)) return null; // not enabled yet
+      throw err;
+    }
+  }
+
+  async proposeTrade(fromMember, toMember, giveCard, wantCard) {
+    try {
+      const [trade] = await this.#req('trades', {
+        method: 'POST',
+        body: { group_code: this.groupCode, from_member: fromMember, to_member: toMember, give_card: giveCard, want_card: wantCard },
+        headers: { Prefer: 'return=representation' },
+      });
+      return trade;
+    } catch (err) {
+      if (/\b404\b|PGRST205/.test(err.message)) throw new Error('Les échanges ne sont pas encore activés dans la base (supabase/trades.sql).');
+      throw err;
+    }
+  }
+
+  async respondTrade(tradeId, memberId, action) {
+    try {
+      return await this.#req('rpc/respond_trade', { method: 'POST', body: { p_trade: tradeId, p_member: memberId, p_action: action } });
+    } catch (err) {
+      const m = /Échange introuvable|Cet échange est déjà terminé|Seul [^"]*/.exec(err.message);
+      if (m) throw new Error(m[0]);
       throw err;
     }
   }

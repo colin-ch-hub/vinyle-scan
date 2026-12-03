@@ -25,3 +25,21 @@ export function upgradeCatalog(prev, { extraCards = [], rarityOverride = () => u
 }
 
 export const isOasis = (card) => /^oasis$/i.test(String(card.a ?? '').trim());
+
+/** How coveted an album is: many people want it compared with how many own it. */
+export const covetScore = (c) => c.w / (c.h + 300);
+
+// Share of cards per tier, from the most coveted down (same as catalog v1).
+export const TIER_SHARES = [{ r: 4, share: 0.03 }, { r: 3, share: 0.07 }, { r: 2, share: 0.15 }, { r: 1, share: 0.25 }, { r: 0, share: 1 }];
+
+/** Give each card a tier (`r`) by covet-score percentile, in place. */
+export function assignTiers(cards) {
+  const ranked = cards.slice().sort((a, b) => covetScore(b) - covetScore(a));
+  let start = 0;
+  for (const tier of TIER_SHARES) {
+    const end = tier.share >= 1 ? ranked.length : start + Math.round(ranked.length * tier.share);
+    for (let i = start; i < end; i++) ranked[i].r = tier.r;
+    start = end;
+  }
+  return cards;
+}

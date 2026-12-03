@@ -37,3 +37,27 @@ test('v2 packs can contain ultra cards; v1 packs never get the new album', () =>
   const packs = Array.from({ length: 2000 }, (_, i) => ({ id: `p${i}`, seed: `old${i}`, catalog_version: 1, opened_at: `2026-12-03T10:${String(i % 60).padStart(2, '0')}:00Z` }));
   assert.ok(!collectionFromPacks(packs, idx2).has('m999999'));
 });
+
+test('new cards get tiers with the v1 shares', async () => {
+  const { assignTiers } = await import('../scripts/catalog-lib.mjs');
+  const cards = assignTiers(Array.from({ length: 1000 }, (_, i) => ({ h: 1000, w: i })));
+  const n = (r) => cards.filter((c) => c.r === r).length;
+  assert.deepEqual([n(4), n(3), n(2), n(1), n(0)], [30, 70, 150, 250, 500]);
+  assert.equal(cards[999].r, 4);
+  assert.equal(cards[0].r, 0);
+});
+
+test('latest catalog file keeps every older pack identical', async () => {
+  const { readdir } = await import('node:fs/promises');
+  const files = (await readdir(new URL('../data/', import.meta.url))).filter((f) => /^catalog-v\d+\.json$/.test(f));
+  const latest = Math.max(...files.map((f) => Number(/\d+/.exec(f)[0])));
+  if (latest < 3) return;
+  const read = async (v) => JSON.parse(await readFile(new URL(`../data/catalog-v${v}.json`, import.meta.url), 'utf8'));
+  const last = indexCatalog(await read(latest));
+  for (let v = 1; v < latest; v++) {
+    const old = indexCatalog(await read(v));
+    for (let i = 0; i < 1000; i++) {
+      assert.deepEqual(drawPack(`k${i}`, last, v).map((c) => c.id).sort(), drawPack(`k${i}`, old, v).map((c) => c.id).sort());
+    }
+  }
+});

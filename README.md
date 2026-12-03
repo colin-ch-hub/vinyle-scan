@@ -77,16 +77,34 @@ Onglet **Packs** : chaque membre ouvre jusqu'à **10 packs de 5 disques par
 jour** (remise à zéro à minuit, heure de Paris) et complète une discothèque
 virtuelle, à part de sa vraie collection.
 
-- **Catalogue** : quelques milliers d'albums tous genres confondus, tirés de
-  Discogs par `scripts/build-catalog.mjs` (workflow « Build the packs
-  catalog », secret `DISCOGS_TOKEN`), publiés dans `data/catalog-v1.json`.
-- **Rareté** (5 niveaux, de Commun à Légendaire) : plus un album est recherché
-  sur Discogs par rapport au nombre de gens qui l'ont, plus il est rare.
+- **Catalogue** : environ 16 000 albums tous genres confondus, tirés de
+  Discogs par `scripts/build-catalog*.mjs` (workflow « Build the packs
+  catalog », secret `DISCOGS_TOKEN`), publiés dans `data/catalog-v<N>.json`
+  (v1 : 3 600 albums, v2 : + Oasis, v3 : catalogue élargi).
+- **Rareté** (6 niveaux, de Commun à Ultra légendaire) : plus un album est
+  recherché sur Discogs par rapport au nombre de gens qui l'ont, plus il est
+  rare. Tous les albums d'Oasis sont Ultra légendaires (noir et or).
+- **Cartes holo** : quand tu as aussi le vrai vinyle dans ta collection
+  scannée, la carte devient holographique et compte double au classement.
+- **Échanges** : dans les packs d'un pote, touche une carte → « Proposer un
+  échange » → choisis une de tes cartes. Il accepte ou refuse dans son onglet
+  Packs (`supabase/trades.sql`). Les échanges sont rejoués dans l'ordre avec
+  les packs : un échange dont une carte n'existait plus est ignoré.
+- **Envies** : depuis une carte, « Ajouter le vinyle à mes envies ».
 - **Tirage** : la base de données donne une graine aléatoire par pack et
   refuse le 11ᵉ pack du jour (`supabase/packs.sql`). Le contenu du pack se
   déduit de cette graine, donc personne ne peut s'ajouter un disque à la main.
-- **Classement** : 1, 3, 10, 30 ou 100 points par disque différent selon sa
-  rareté.
+- **Classement** : 1, 3, 10, 30, 100 ou 300 points par disque différent selon
+  sa rareté, ×2 pour les cartes holo.
+
+## Stats et valeur
+
+Dans **Ma collection → Stats & valeur** : valeur estimée (prix le plus bas
+sur le marché Discogs), disques les plus chers, genres, décennies, artistes,
+labels, disque le plus convoité. Le prix apparaît aussi sur la fiche de chaque
+disque. Les disques trouvés sur MusicBrainz sont retrouvés sur Discogs par
+code-barres si un jeton Discogs est enregistré dans Réglages. Les prix sont
+gardés une semaine sur le téléphone.
 
 Un catalogue publié ne doit plus changer, sinon les discothèques changeraient
 aussi : pour un nouveau catalogue, incrémenter la version (`CATALOG_VERSION`
@@ -106,9 +124,10 @@ npm test    # tests unitaires, Node 20+, aucune dépendance
 | `js/scanner.js` | Caméra et lecture du code-barres (natif sur Android, ZXing WebAssembly ailleurs) |
 | `js/lookup.js` | Recherche Discogs / MusicBrainz par code-barres et par nom |
 | `js/store.js` | Données du groupe (Supabase ou local) et détection des doublons |
-| `js/packs.js` | Tirage des packs, raretés, discothèque virtuelle |
+| `js/packs.js` | Tirage des packs, raretés, discothèque virtuelle, échanges, cartes holo |
+| `js/market.js` | Prix Discogs et statistiques de collection |
 | `js/config.js` | Adresse et clé publique Supabase |
-| `supabase/schema.sql`, `supabase/packs.sql` | Tables et règles d'accès |
+| `supabase/schema.sql`, `supabase/packs.sql`, `supabase/trades.sql` | Tables et règles d'accès |
 | `scripts/build-catalog.mjs` | Construction du catalogue des packs depuis Discogs |
 | `sw.js`, `manifest.webmanifest`, `icons/` | Installation sur l'écran d'accueil |
 
