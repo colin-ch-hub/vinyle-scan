@@ -1,6 +1,6 @@
 // Offline app shell. API calls (MusicBrainz, Discogs, cover art, the scanner
 // WebAssembly) are cross-origin and always go to the network.
-const CACHE = 'vinyle-scan-v5';
+const CACHE = 'vinyle-scan-v6';
 const SHELL = [
   './', 'index.html', 'css/style.css', 'manifest.webmanifest',
   'js/app.js', 'js/barcode.js', 'js/lookup.js', 'js/store.js', 'js/config.js', 'js/scanner.js', 'js/packs.js',
