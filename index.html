@@ -5,159 +5,205 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Vinyle Scan</title>
   <meta name="description" content="Qui a quel vinyle dans le groupe : scanne ta collection, tiens ta liste d'envies, évite les doublons en cadeau.">
-  <meta name="theme-color" content="#16130f">
+  <meta name="theme-color" content="#121009">
+  <meta name="color-scheme" content="dark">
   <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Vinyle Scan">
+  <meta name="format-detection" content="telephone=no">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
+  <!-- SVG icons -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="i-scan" viewBox="0 0 24 24"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M7 8v8M10 8v8M13 8v8M17 8v8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-disc" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 5.5a6.5 6.5 0 0 0-6.5 6.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" opacity=".6"/></symbol>
+    <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20.5s-7.5-4.6-9.3-9.2C1.4 8 3.4 4.5 7 4.5c2.1 0 3.7 1.2 5 3 1.3-1.8 2.9-3 5-3 3.6 0 5.6 3.5 4.3 6.8-1.8 4.6-9.3 9.2-9.3 9.2z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+    <symbol id="i-people" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M16 4.8a3.3 3.3 0 0 1 0 6.4M18 14.8c2 .7 3.2 2.4 3.5 5.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="m15.5 15.5 5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-torch" viewBox="0 0 24 24"><path d="M8 3h8l-1.5 5v12a1 1 0 0 1-1 1h-3a1 1 0 0 1-1-1V8z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+    <symbol id="i-keyboard" viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="12" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M6 10h.01M9.5 10h.01M13 10h.01M16.5 10h.01M8 14h8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  </svg>
+
   <!-- ========== Connexion ========== -->
   <section id="login" class="login" hidden>
-    <img src="icons/icon.svg" alt="" width="88" height="88">
-    <h1>Vinyle Scan</h1>
-    <p class="muted">Qui a quel vinyle dans la bande, pour offrir sans doublon.</p>
+    <div class="login-hero">
+      <div class="spin-disc" aria-hidden="true"><img src="icons/icon.svg" alt=""></div>
+      <h1>Vinyle Scan</h1>
+      <p>Qui a quel vinyle dans la bande,<br>pour offrir sans doublon.</p>
+    </div>
 
-    <form id="form-group" class="stack" autocomplete="off">
-      <label for="group-code">Code du groupe</label>
-      <input id="group-code" autocapitalize="none" autocorrect="off" spellcheck="false" minlength="4" maxlength="64" required placeholder="ex. disquaires-du-jeudi">
-      <button type="submit" class="primary">Continuer</button>
+    <form id="form-group" class="login-form" autocomplete="off">
+      <label class="field">
+        <span>Code du groupe</span>
+        <input id="group-code" autocapitalize="none" autocorrect="off" spellcheck="false" minlength="4" maxlength="64" required placeholder="ex. jeudi-vinyles-7342" enterkeyhint="go">
+      </label>
+      <button type="submit" class="btn primary block">Continuer</button>
     </form>
 
-    <div id="pick-member" class="stack" hidden>
-      <p id="group-info" class="muted"></p>
-      <div id="member-buttons" class="member-buttons"></div>
-      <form id="form-member" class="stack" autocomplete="off">
-        <label for="member-name">Nouveau ? Ton prénom</label>
-        <div class="row">
-          <input id="member-name" maxlength="30" required placeholder="Prénom">
-          <button type="submit" class="primary">C'est moi</button>
-        </div>
+    <div id="pick-member" class="login-form" hidden>
+      <p id="group-info" class="hint center"></p>
+      <div id="member-buttons" class="member-grid"></div>
+      <form id="form-member" autocomplete="off">
+        <label class="field">
+          <span>Nouveau ? Ton prénom</span>
+          <input id="member-name" maxlength="30" required placeholder="Prénom" enterkeyhint="done">
+        </label>
+        <button type="submit" class="btn primary block">C'est moi</button>
       </form>
-      <button id="btn-other-group" class="link">Changer de code</button>
+      <button id="btn-other-group" class="btn plain block">Changer de code</button>
     </div>
-    <p id="login-status" class="status" role="status" aria-live="polite"></p>
+    <p id="login-status" class="status center" role="status" aria-live="polite"></p>
   </section>
 
   <!-- ========== App ========== -->
   <div id="app" hidden>
-    <header class="topbar">
-      <div class="topline">
-        <h1><img src="icons/icon.svg" alt="" width="26" height="26"> Vinyle Scan</h1>
-        <button id="btn-me" class="chip" aria-label="Réglages"></button>
-      </div>
-      <nav class="tabs" role="tablist">
-        <button role="tab" data-tab="scan">Scanner</button>
-        <button role="tab" data-tab="collection">Collection <span class="badge" id="count-collection">0</span></button>
-        <button role="tab" data-tab="wishlist">Envies <span class="badge" id="count-wishlist">0</span></button>
-        <button role="tab" data-tab="friends">Potes</button>
-      </nav>
+    <header class="navbar">
+      <button id="btn-back" class="nav-back" hidden aria-label="Retour"><svg><use href="#i-back"/></svg><span>Potes</span></button>
+      <span id="nav-title" class="nav-title"></span>
+      <button id="btn-me" class="avatar" aria-label="Réglages"></button>
     </header>
 
-    <div id="local-banner" class="banner" hidden>
-      Mode local : les données restent sur ce téléphone, sans partage avec les potes.
-    </div>
+    <div id="local-banner" class="banner" hidden>Mode local : données sur ce téléphone uniquement</div>
 
-    <main>
+    <main id="main">
       <!-- Scanner -->
-      <section data-view="scan" role="tabpanel">
-        <div class="camera">
+      <section data-view="scan" class="view">
+        <h1 class="large-title">Scanner</h1>
+        <div class="camera" id="camera">
           <video id="video" playsinline muted></video>
-          <div class="reticle" aria-hidden="true"></div>
-          <p class="camera-hint">Vise le code-barres au dos de la pochette.</p>
-        </div>
-        <div class="row">
-          <button id="btn-camera" class="primary grow">Scanner</button>
-          <button id="btn-torch" hidden>Lampe</button>
+          <div class="reticle" aria-hidden="true"><i></i><i></i><i></i><i></i><b class="laser"></b></div>
+          <div class="camera-idle">
+            <button id="btn-camera" class="shutter" aria-label="Lancer le scan"><svg><use href="#i-scan"/></svg></button>
+            <p>Touche pour scanner le code-barres</p>
+          </div>
+          <div class="camera-tools">
+            <button id="btn-torch" class="round-tool" hidden aria-label="Lampe"><svg><use href="#i-torch"/></svg></button>
+            <button id="btn-stop" class="round-tool" aria-label="Arrêter">✕</button>
+          </div>
         </div>
 
-        <form id="form-barcode" class="row" autocomplete="off">
-          <input id="barcode" inputmode="numeric" placeholder="…ou tape le code-barres" aria-label="Code-barres">
-          <button type="submit">OK</button>
+        <div class="segmented" role="tablist" id="input-mode">
+          <button data-mode="barcode" aria-selected="true"><svg><use href="#i-keyboard"/></svg> Code-barres</button>
+          <button data-mode="name" aria-selected="false"><svg><use href="#i-search"/></svg> Artiste, titre</button>
+        </div>
+        <form id="form-barcode" class="searchbar" autocomplete="off">
+          <input id="barcode" inputmode="numeric" placeholder="Tape les chiffres du code-barres" aria-label="Code-barres" enterkeyhint="search">
+          <button type="submit" class="btn primary small">OK</button>
         </form>
-        <form id="form-search" class="row" autocomplete="off">
-          <input id="search-text" type="search" placeholder="Pas de code-barres ? Artiste, titre…" aria-label="Recherche par nom">
-          <button type="submit">Chercher</button>
+        <form id="form-search" class="searchbar" autocomplete="off" hidden>
+          <input id="search-text" type="search" placeholder="Ex. Miles Davis Kind of Blue" aria-label="Recherche par nom" enterkeyhint="search">
+          <button type="submit" class="btn primary small">OK</button>
         </form>
 
         <div id="alert" class="alert" hidden></div>
         <p id="status" class="status" role="status" aria-live="polite"></p>
-        <ul id="results" class="cards"></ul>
+        <ul id="results" class="rows"></ul>
       </section>
 
       <!-- Ma collection -->
-      <section data-view="collection" role="tabpanel" hidden>
-        <div class="row">
-          <input id="filter-collection" type="search" placeholder="Filtrer" aria-label="Filtrer ma collection">
-          <select id="sort-collection" aria-label="Trier">
-            <option value="added">Date d'ajout</option>
-            <option value="artist">Artiste</option>
+      <section data-view="collection" class="view" hidden>
+        <h1 class="large-title">Ma collection</h1>
+        <div class="toolbar">
+          <label class="search-pill"><svg><use href="#i-search"/></svg><input id="filter-collection" type="search" placeholder="Rechercher" aria-label="Filtrer ma collection"></label>
+          <select id="sort-collection" class="pill-select" aria-label="Trier">
+            <option value="added">Récents</option>
+            <option value="artist">A → Z</option>
           </select>
         </div>
-        <p class="empty muted">Ta collection est vide. Scanne un disque pour commencer.</p>
-        <ul id="list-collection" class="cards"></ul>
+        <div class="empty">
+          <svg><use href="#i-disc"/></svg>
+          <p><strong>Ta collection est vide</strong><br>Scanne un disque pour commencer.</p>
+        </div>
+        <ul id="list-collection" class="grid"></ul>
       </section>
 
       <!-- Mes envies -->
-      <section data-view="wishlist" role="tabpanel" hidden>
-        <p class="muted small">Les disques que tu aimerais recevoir. Tes potes la consultent avant d'acheter un cadeau.</p>
-        <p class="empty muted">Ta liste d'envies est vide. Scanne ou cherche un disque, puis « Envies ».</p>
-        <ul id="list-wishlist" class="cards"></ul>
+      <section data-view="wishlist" class="view" hidden>
+        <h1 class="large-title">Mes envies</h1>
+        <p class="hint">Tes potes la consultent avant d'acheter un cadeau.</p>
+        <div class="empty">
+          <svg><use href="#i-heart"/></svg>
+          <p><strong>Aucune envie pour l'instant</strong><br>Scanne ou cherche un disque, puis « Envie ».</p>
+        </div>
+        <ul id="list-wishlist" class="grid"></ul>
       </section>
 
       <!-- Potes -->
-      <section data-view="friends" role="tabpanel" hidden>
-        <ul id="list-friends" class="friends"></ul>
+      <section data-view="friends" class="view" hidden>
+        <div id="friends-index">
+          <h1 class="large-title">Potes</h1>
+          <ul id="list-friends" class="group-list"></ul>
+          <p id="share-code" class="hint center"></p>
+        </div>
         <div id="friend-detail" hidden>
-          <button id="btn-back" class="link">← Tous les potes</button>
-          <h2 id="friend-name"></h2>
-          <div class="segmented" role="tablist">
-            <button data-friend-list="wishlist" aria-selected="true">Envies <span class="badge" id="friend-count-wishlist"></span></button>
-            <button data-friend-list="collection" aria-selected="false">Collection <span class="badge" id="friend-count-collection"></span></button>
+          <div class="profile-head">
+            <span id="friend-avatar" class="avatar big"></span>
+            <h1 id="friend-name" class="large-title"></h1>
           </div>
-          <p id="friend-empty" class="muted"></p>
-          <ul id="list-friend" class="cards"></ul>
+          <div class="segmented" role="tablist">
+            <button data-friend-list="wishlist" aria-selected="true">Envies <span class="count" id="friend-count-wishlist"></span></button>
+            <button data-friend-list="collection" aria-selected="false">Collection <span class="count" id="friend-count-collection"></span></button>
+          </div>
+          <p id="friend-empty" class="hint center"></p>
+          <ul id="list-friend" class="grid"></ul>
         </div>
       </section>
 
       <!-- Réglages -->
-      <section data-view="settings" role="tabpanel" hidden>
-        <h2>Réglages</h2>
-        <p id="settings-who" class="muted"></p>
-        <div class="row wrap">
-          <button id="btn-switch-member">Changer de prénom</button>
-          <button id="btn-logout">Quitter le groupe</button>
+      <section data-view="settings" class="view" hidden>
+        <h1 class="large-title">Réglages</h1>
+        <div class="group-list">
+          <div class="group-row"><span>Prénom</span><strong id="settings-name"></strong></div>
+          <div class="group-row"><span>Groupe</span><strong id="settings-group"></strong></div>
+        </div>
+        <div class="group-list">
+          <button id="btn-switch-member" class="group-row action">Changer de prénom</button>
+          <button id="btn-logout" class="group-row action danger">Quitter le groupe</button>
         </div>
 
-        <h2>Discogs (recommandé)</h2>
-        <p class="muted small">Discogs connaît bien plus de pressages vinyle. Sans clé, l'app utilise MusicBrainz.
-          Crée un jeton gratuit sur <a href="https://www.discogs.com/settings/developers" target="_blank" rel="noopener">discogs.com/settings/developers</a>
-          (« Generate new token ») et colle-le ici. Il reste sur ce téléphone.</p>
-        <form id="form-discogs" class="row" autocomplete="off">
-          <input id="discogs-token" type="password" placeholder="Jeton Discogs" aria-label="Jeton Discogs">
-          <button type="submit">Enregistrer</button>
+        <h2 class="section-title">Discogs</h2>
+        <form id="form-discogs" class="group-list" autocomplete="off">
+          <label class="group-row"><input id="discogs-token" type="password" placeholder="Jeton Discogs (optionnel)" aria-label="Jeton Discogs"></label>
+          <button type="submit" class="group-row action">Enregistrer</button>
         </form>
+        <p class="hint">Discogs connaît bien plus de pressages vinyle. Crée un jeton gratuit sur
+          <a href="https://www.discogs.com/settings/developers" target="_blank" rel="noopener">discogs.com/settings/developers</a>
+          (« Generate new token »). Il reste sur ce téléphone.</p>
 
-        <h2>Installer l'app</h2>
-        <p class="muted small">iPhone : bouton Partager de Safari → « Sur l'écran d'accueil ».
-          Android : menu de Chrome → « Ajouter à l'écran d'accueil ».</p>
+        <h2 class="section-title">Installer l'app</h2>
+        <p class="hint">iPhone : Safari → bouton Partager → « Sur l'écran d'accueil ».<br>
+          Android : Chrome → menu ⋮ → « Ajouter à l'écran d'accueil ».</p>
       </section>
     </main>
+
+    <nav class="tabbar" role="tablist">
+      <button role="tab" data-tab="scan"><svg><use href="#i-scan"/></svg><span>Scanner</span></button>
+      <button role="tab" data-tab="collection"><svg><use href="#i-disc"/></svg><span>Collection</span><b class="tab-badge" id="count-collection"></b></button>
+      <button role="tab" data-tab="wishlist"><svg><use href="#i-heart"/></svg><span>Envies</span><b class="tab-badge" id="count-wishlist"></b></button>
+      <button role="tab" data-tab="friends"><svg><use href="#i-people"/></svg><span>Potes</span></button>
+    </nav>
   </div>
 
-  <template id="card-template">
-    <li class="card">
-      <img class="cover" alt="" loading="lazy">
-      <div class="info">
-        <p class="title"></p>
-        <p class="artist"></p>
-        <p class="meta"></p>
-        <div class="actions"></div>
-      </div>
-    </li>
-  </template>
+  <!-- Fiche disque (bottom sheet) -->
+  <div id="sheet" class="sheet" hidden>
+    <div class="sheet-backdrop" data-close></div>
+    <div class="sheet-panel" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
+      <div class="grabber" data-close></div>
+      <div class="sheet-cover"></div>
+      <h2 id="sheet-title"></h2>
+      <p id="sheet-artist" class="sheet-artist"></p>
+      <dl id="sheet-meta" class="sheet-meta"></dl>
+      <p id="sheet-who" class="sheet-who"></p>
+      <div id="sheet-actions" class="sheet-actions"></div>
+    </div>
+  </div>
 
   <div id="toast" class="toast" role="status" hidden></div>
 
