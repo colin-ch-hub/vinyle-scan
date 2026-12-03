@@ -71,6 +71,27 @@ créer un jeton gratuit sur <https://www.discogs.com/settings/developers>
 (« Generate new token ») et le coller dans **Réglages**. Il reste sur le
 téléphone et n'est envoyé qu'à `api.discogs.com`.
 
+## Packs quotidiens
+
+Onglet **Packs** : chaque membre ouvre jusqu'à **10 packs de 5 disques par
+jour** (remise à zéro à minuit, heure de Paris) et complète une discothèque
+virtuelle, à part de sa vraie collection.
+
+- **Catalogue** : quelques milliers d'albums tous genres confondus, tirés de
+  Discogs par `scripts/build-catalog.mjs` (workflow « Build the packs
+  catalog », secret `DISCOGS_TOKEN`), publiés dans `data/catalog-v1.json`.
+- **Rareté** (5 niveaux, de Commun à Légendaire) : plus un album est recherché
+  sur Discogs par rapport au nombre de gens qui l'ont, plus il est rare.
+- **Tirage** : la base de données donne une graine aléatoire par pack et
+  refuse le 11ᵉ pack du jour (`supabase/packs.sql`). Le contenu du pack se
+  déduit de cette graine, donc personne ne peut s'ajouter un disque à la main.
+- **Classement** : 1, 3, 10, 30 ou 100 points par disque différent selon sa
+  rareté.
+
+Un catalogue publié ne doit plus changer, sinon les discothèques changeraient
+aussi : pour un nouveau catalogue, incrémenter la version (`CATALOG_VERSION`
+dans `js/packs.js` et `VERSION` dans le script).
+
 ## Développement
 
 ```bash
@@ -85,8 +106,10 @@ npm test    # tests unitaires, Node 20+, aucune dépendance
 | `js/scanner.js` | Caméra et lecture du code-barres (natif sur Android, ZXing WebAssembly ailleurs) |
 | `js/lookup.js` | Recherche Discogs / MusicBrainz par code-barres et par nom |
 | `js/store.js` | Données du groupe (Supabase ou local) et détection des doublons |
+| `js/packs.js` | Tirage des packs, raretés, discothèque virtuelle |
 | `js/config.js` | Adresse et clé publique Supabase |
-| `supabase/schema.sql` | Tables et règles d'accès |
+| `supabase/schema.sql`, `supabase/packs.sql` | Tables et règles d'accès |
+| `scripts/build-catalog.mjs` | Construction du catalogue des packs depuis Discogs |
 | `sw.js`, `manifest.webmanifest`, `icons/` | Installation sur l'écran d'accueil |
 
 Limite assumée (cahier des charges) : quelqu'un qui connaît le code du groupe
