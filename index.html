@@ -24,6 +24,7 @@
     <symbol id="i-disc" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 5.5a6.5 6.5 0 0 0-6.5 6.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" opacity=".6"/></symbol>
     <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20.5s-7.5-4.6-9.3-9.2C1.4 8 3.4 4.5 7 4.5c2.1 0 3.7 1.2 5 3 1.3-1.8 2.9-3 5-3 3.6 0 5.6 3.5 4.3 6.8-1.8 4.6-9.3 9.2-9.3 9.2z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
     <symbol id="i-people" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M16 4.8a3.3 3.3 0 0 1 0 6.4M18 14.8c2 .7 3.2 2.4 3.5 5.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-pack" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4 8h16M4 16h16" stroke="currentColor" stroke-width="2"/><path d="m12 10 1.2 2.1 2.3.4-1.7 1.6.4 2.3-2.2-1.1-2.2 1.1.4-2.3-1.7-1.6 2.3-.4z" fill="currentColor"/></symbol>
     <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="m15.5 15.5 5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
     <symbol id="i-back" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
     <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
@@ -135,6 +136,43 @@
         <ul id="list-wishlist" class="grid"></ul>
       </section>
 
+      <!-- Packs -->
+      <section data-view="packs" class="view" hidden>
+        <h1 class="large-title">Packs</h1>
+        <div id="packs-unavailable" class="empty" hidden>
+          <svg><use href="#i-pack"/></svg>
+          <p><strong>Catalogue en préparation</strong><br><span id="packs-unavailable-why">Les packs arrivent très bientôt.</span></p>
+        </div>
+        <div id="packs-ready" hidden>
+          <div class="pack-hero">
+            <button id="btn-open-pack" class="pack-box" aria-label="Ouvrir un pack">
+              <span class="pack-foil"><span class="pack-brand">VINYLE<br>SCAN</span><span class="pack-sub">5 disques</span></span>
+            </button>
+            <div class="pack-info">
+              <p class="pack-left"><strong id="packs-left">10</strong> / 10</p>
+              <p class="hint" id="packs-left-label">packs à ouvrir aujourd'hui</p>
+              <p class="hint small" id="packs-reset"></p>
+            </div>
+          </div>
+
+          <h2 class="section-title">Ma discothèque</h2>
+          <div class="group-list progress-card">
+            <div class="progress-head"><strong id="disco-count">0</strong><span id="disco-total"> / 0 disques</span></div>
+            <div class="progress-bar"><i id="disco-bar"></i></div>
+            <div class="rarity-chips" id="rarity-chips"></div>
+          </div>
+
+          <h2 class="section-title">Classement du groupe</h2>
+          <ol id="ranking" class="group-list ranking"></ol>
+
+          <div class="toolbar sticky-filter">
+            <div class="segmented compact" id="rarity-filter"></div>
+          </div>
+          <p id="disco-empty" class="hint center">Ouvre ton premier pack pour commencer ta discothèque.</p>
+          <ul id="list-disco" class="grid cards-grid"></ul>
+        </div>
+      </section>
+
       <!-- Potes -->
       <section data-view="friends" class="view" hidden>
         <div id="friends-index">
@@ -150,6 +188,7 @@
           <div class="segmented" role="tablist">
             <button data-friend-list="wishlist" aria-selected="true">Envies <span class="count" id="friend-count-wishlist"></span></button>
             <button data-friend-list="collection" aria-selected="false">Collection <span class="count" id="friend-count-collection"></span></button>
+            <button data-friend-list="packs" aria-selected="false">Packs <span class="count" id="friend-count-packs"></span></button>
           </div>
           <p id="friend-empty" class="hint center"></p>
           <ul id="list-friend" class="grid"></ul>
@@ -187,6 +226,7 @@
       <button role="tab" data-tab="scan"><svg><use href="#i-scan"/></svg><span>Scanner</span></button>
       <button role="tab" data-tab="collection"><svg><use href="#i-disc"/></svg><span>Collection</span><b class="tab-badge" id="count-collection"></b></button>
       <button role="tab" data-tab="wishlist"><svg><use href="#i-heart"/></svg><span>Envies</span><b class="tab-badge" id="count-wishlist"></b></button>
+      <button role="tab" data-tab="packs"><svg><use href="#i-pack"/></svg><span>Packs</span><b class="tab-badge accent" id="count-packs"></b></button>
       <button role="tab" data-tab="friends"><svg><use href="#i-people"/></svg><span>Potes</span></button>
     </nav>
   </div>
@@ -202,6 +242,22 @@
       <dl id="sheet-meta" class="sheet-meta"></dl>
       <p id="sheet-who" class="sheet-who"></p>
       <div id="sheet-actions" class="sheet-actions"></div>
+    </div>
+  </div>
+
+  <!-- Ouverture d'un pack -->
+  <div id="opening" class="opening" hidden>
+    <div class="opening-bg"></div>
+    <div class="opening-stage">
+      <button id="opening-pack" class="pack-box big" aria-label="Déchirer le pack">
+        <span class="pack-foil"><span class="pack-brand">VINYLE<br>SCAN</span><span class="pack-sub">Touche pour ouvrir</span></span>
+      </button>
+      <div id="opening-cards" class="opening-cards"></div>
+      <p id="opening-hint" class="opening-hint"></p>
+      <div id="opening-actions" class="opening-actions" hidden>
+        <button id="btn-next-pack" class="btn primary">Ouvrir le suivant</button>
+        <button id="btn-close-opening" class="btn">Terminé</button>
+      </div>
     </div>
   </div>
 

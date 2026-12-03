@@ -3,13 +3,17 @@ import { lookupBarcode, lookupByName } from './lookup.js';
 import { openStore, findInGroup, normalizeGroupCode, normalizeName, LISTS } from './store.js';
 import { Scanner } from './scanner.js';
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js';
+import {
+  PACKS_PER_DAY, CATALOG_VERSION, CATALOG_URL, RARITIES,
+  indexCatalog, drawPack, collectionFromPacks, newCardIds, parisDay, collectionScore,
+} from './packs.js';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 const SESSION_KEY = 'vinyle-scan.session';
 const TOKEN_KEY = 'vinyle-scan.discogs-token';
 const config = { url: SUPABASE_URL, anonKey: SUPABASE_ANON_KEY };
-const TITLES = { scan: 'Scanner', collection: 'Ma collection', wishlist: 'Mes envies', friends: 'Potes', settings: 'Réglages' };
+const TITLES = { scan: 'Scanner', collection: 'Ma collection', wishlist: 'Mes envies', packs: 'Packs', friends: 'Potes', settings: 'Réglages' };
 
 const state = {
   store: null,
@@ -21,6 +25,10 @@ const state = {
   tab: 'scan',
   friendId: null,
   friendList: LISTS.wishlist,
+  packs: [],         // every pack opened in the group
+  catalog: null,     // indexed catalog, loaded on first visit to Packs
+  catalogError: '',
+  rarityFilter: -1,
 };
 
 // ---------- small helpers ----------
@@ -234,9 +242,13 @@ $$('#sheet [data-close]').forEach((n) => n.addEventListener('click', closeSheet)
 
 // ---------- data ----------
 async function refresh() {
-  const [members, items] = await Promise.all([state.store.listMembers(), state.store.listItems()]);
+  const [members, items, packs] = await Promise.all([
+    state.store.listMembers(), state.store.listItems(),
+    state.store.listPacks().catch(() => null), // packs table may not exist yet
+  ]);
   state.members = members;
   state.items = items;
+  if (packs) { state.packs = packs; state.packsLoaded = true; }
   renderAll();
 }
 
@@ -334,6 +346,7 @@ function showTab(name) {
   $$('[data-view]').forEach((v) => { v.hidden = v.dataset.view !== name; });
   if (name !== 'scan') stopCamera();
   if (name === 'friends') state.friendId = null;
+  if (name === 'packs' || name === 'friends') loadCatalog();
   haptic(5);
   window.scrollTo(0, 0);
   renderAll();
@@ -646,7 +659,27 @@ function renderFriend() {
   $('#friend-name').textContent = memberName(id);
   $('#friend-count-wishlist').textContent = listOf(id, LISTS.wishlist).length;
   $('#friend-count-collection').textContent = listOf(id, LISTS.collection).length;
-  $$('[data-friend-list]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.friendList === state.friendList)));
+  function renderFriendPacks(id) {
+  const list = $('#list-friend');
+  list.classList.toggle('cards-grid', true);
+  if (!state.catalog) {
+    $('#friend-empty').textContent = state.catalogError || 'Chargement…';
+    list.replaceChildren();
+    return;
+  }
+  const theirs = collectionFromPacks(state.packs.filter((p) => p.member_id === id), state.catalog);
+  const mineOwned = collectionFromPacks(myPacks(), state.catalog);
+  const common = [...theirs.keys()].filter((k) => mineOwned.has(k)).length;
+  $('#friend-empty').textContent = theirs.size ? `Vous en avez ${common} en commun.` : `${memberName(id)} n'a pas encore ouvert de pack.`;
+  list.replaceChildren(...[...theirs.values()].sort((a, b) => b.card.r - a.card.r || b.firstAt.localeCompare(a.firstAt))
+    .map((e) => el('li', {}, vcard(e.card, { count: e.count, onclick: () =>
+      openCardSheet(e.card, 1, mineOwned.has(e.card.id) ? 'Tu l\'as aussi.' : 'Tu ne l\'as pas encore.') }))));
+}
+
+$$('[data-friend-list]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.friendList === state.friendList)));
+  $('#friend-count-packs').textContent = state.catalog ? collectionFromPacks(state.packs.filter((p) => p.member_id === id), state.catalog).size : '';
+  if (state.friendList === 'packs') { renderFriendPacks(id); return; }
+  $('#list-friend').classList.toggle('cards-grid', false);
   const items = listOf(id, state.friendList);
   $('#friend-empty').textContent = items.length ? '' : state.friendList === LISTS.wishlist
     ? `${memberName(id)} n'a pas encore de liste d'envies.` : `${memberName(id)} n'a pas encore scanné de disque.`;
@@ -665,6 +698,205 @@ $$('[data-friend-list]').forEach((b) => b.addEventListener('click', () => {
   haptic(5);
   renderFriend();
 }));
+
+// ---------- packs ----------
+let catalogPromise;
+function loadCatalog() {
+  catalogPromise ??= fetch(CATALOG_URL)
+    .then((res) => {
+      if (!res.ok) throw new Error(res.status === 404 ? 'Le catalogue de disques n\'est pas encore publié.' : `Erreur ${res.status}`);
+      return res.json();
+    })
+    .then((data) => {
+      state.catalog = indexCatalog(data);
+      renderAll();
+    })
+    .catch((err) => {
+      catalogPromise = undefined;
+      state.catalogError = err.message;
+      renderAll();
+    });
+  return catalogPromise;
+}
+
+const myPacks = () => state.packs.filter((p) => p.member_id === state.me.id);
+const packsToday = () => myPacks().filter((p) => p.day === parisDay()).length;
+function packsLeft() { return Math.max(0, PACKS_PER_DAY - packsToday()); }
+
+function untilMidnightParis() {
+  const now = new Date();
+  const parts = Object.fromEntries(new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Europe/Paris', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+  }).formatToParts(now).map((x) => [x.type, x.value]));
+  const mins = 24 * 60 - (Number(parts.hour) * 60 + Number(parts.minute));
+  return mins >= 60 ? `${Math.floor(mins / 60)} h ${String(mins % 60).padStart(2, '0')}` : `${mins} min`;
+}
+
+function cardView(card) {
+  return { title: card.t, artist: card.a, year: card.y ? String(card.y) : '', coverUrl: card.c,
+    format: card.g, url: `https://www.discogs.com/master/${card.id.slice(1)}`, source: 'Discogs' };
+}
+
+function vcard(card, { count = 1, isNew = false, onclick } = {}) {
+  const b = el('button', { class: 'vcard', onclick },
+    el('div', { class: 'frame' }, art(cardView(card)), el('span', { class: 'rlabel', textContent: RARITIES[card.r].label })),
+    el('div', { class: 't', textContent: card.t }),
+    el('div', { class: 'a', textContent: card.a }),
+    count > 1 ? el('span', { class: 'dup', textContent: `×${count}` }) : null,
+    isNew ? el('span', { class: 'new', textContent: 'Nouveau' }) : null);
+  b.dataset.r = card.r;
+  return b;
+}
+
+function openCardSheet(card, count, whoHas = '') {
+  const v = cardView(card);
+  openSheet({ ...v, catno: '', label: RARITIES[card.r].label, country: '' }, [],
+    [count > 1 ? `Tu l'as en ${count} exemplaires.` : '', whoHas].filter(Boolean).join(' '));
+  $('#sheet-meta').replaceChildren(...[['Rareté', RARITIES[card.r].label], ['Année', v.year], ['Genre', card.g],
+    ['Possédé par', `${card.h.toLocaleString('fr')} collectionneurs Discogs`], ['Recherché par', `${card.w.toLocaleString('fr')}`]]
+    .filter(([, val]) => val).flatMap(([k, val]) => [el('dt', { textContent: k }), el('dd', { textContent: val })]));
+}
+
+function renderPacks() {
+  const ready = Boolean(state.catalog);
+  $('#packs-ready').hidden = !ready;
+  $('#packs-unavailable').hidden = ready;
+  if (!ready) {
+    $('#packs-unavailable-why').textContent = state.catalogError || 'Chargement du catalogue…';
+    return;
+  }
+  const cat = state.catalog;
+  const left = packsLeft();
+  $('#packs-left').textContent = left;
+  $('#packs-left-label').textContent = left ? `pack${left > 1 ? 's' : ''} à ouvrir aujourd'hui` : 'Plus de packs pour aujourd\'hui';
+  $('#packs-reset').textContent = `Nouveaux packs dans ${untilMidnightParis()}`;
+  $('#btn-open-pack').disabled = left === 0;
+
+  const owned = collectionFromPacks(myPacks(), cat);
+  $('#disco-count').textContent = owned.size;
+  $('#disco-total').textContent = ` / ${cat.cards.length.toLocaleString('fr')} disques`;
+  $('#disco-bar').style.width = `${Math.max(owned.size ? 1 : 0, (owned.size / cat.cards.length) * 100)}%`;
+  $('#rarity-chips').replaceChildren(...RARITIES.map((r) => {
+    const have = [...owned.values()].filter((e) => e.card.r === r.id).length;
+    const chip = el('span', { class: 'rchip' }, `${r.label} `, el('i', { textContent: `${have}/${cat.byRarity[r.id].length}` }));
+    chip.style.color = `var(--r${r.id})`;
+    return chip;
+  }));
+
+  // ranking
+  const ranking = state.members.map((m) => {
+    const o = collectionFromPacks(state.packs.filter((p) => p.member_id === m.id), cat);
+    return { m, size: o.size, score: collectionScore(o), legend: [...o.values()].filter((e) => e.card.r === 4).length };
+  }).filter((x) => x.size || x.m.id === state.me.id).sort((a, b) => b.score - a.score);
+  $('#ranking').replaceChildren(...ranking.map((x, i) => el('li', { class: x.m.id === state.me.id ? 'me' : '' },
+    el('span', { class: 'pos', textContent: i + 1 }), avatar(x.m),
+    el('span', { class: 'who' }, el('div', { class: 'name', textContent: x.m.name }),
+      el('div', { class: 'sub', textContent: `${plural(x.size, 'disque')}${x.legend ? ` · ${x.legend} légendaire${x.legend > 1 ? 's' : ''}` : ''}` })),
+    el('span', { class: 'pts', textContent: `${x.score} pts` }))));
+
+  // filter + grid
+  $('#rarity-filter').replaceChildren(...[{ id: -1, label: 'Tous' }, ...RARITIES].map((r) => {
+    const b = el('button', { textContent: r.id === -1 ? 'Tous' : r.label, onclick: () => { state.rarityFilter = r.id; haptic(5); renderPacks(); } });
+    b.setAttribute('aria-selected', String(state.rarityFilter === r.id));
+    return b;
+  }));
+  const entries = [...owned.values()]
+    .filter((e) => state.rarityFilter === -1 || e.card.r === state.rarityFilter)
+    .sort((a, b) => b.card.r - a.card.r || b.firstAt.localeCompare(a.firstAt));
+  $('#disco-empty').hidden = owned.size > 0;
+  $('#list-disco').replaceChildren(...entries.map((e) => el('li', {}, vcard(e.card, { count: e.count, onclick: () => {
+    const others = state.members.filter((m) => m.id !== state.me.id
+      && collectionFromPacks(state.packs.filter((p) => p.member_id === m.id), cat).has(e.card.id));
+    openCardSheet(e.card, e.count, others.length ? `Aussi chez ${others.map((m) => m.name).join(', ')}.` : 'Aucun pote ne l\'a encore.');
+  } }))));
+}
+
+// Opening a pack: tear it, then flip the 5 cards one by one.
+let opening = null;
+async function openPack() {
+  if (!state.catalog || opening?.busy) return;
+  opening ??= {};
+  opening.busy = true;
+  try {
+    const before = myPacks();
+    const pack = await state.store.openPack(state.me.id, CATALOG_VERSION, { day: parisDay(), limit: PACKS_PER_DAY });
+    state.packs = [...state.packs, pack];
+    const cards = drawPack(pack.seed, state.catalog);
+    const fresh = newCardIds(pack, [...before, pack], state.catalog);
+    showOpening(cards, fresh);
+  } catch (err) {
+    toast(err.message);
+    await safeRefresh();
+  } finally {
+    opening.busy = false;
+  }
+}
+
+function showOpening(cards, fresh) {
+  const root = $('#opening');
+  const packBtn = $('#opening-pack');
+  root.hidden = false;
+  root.style.setProperty('--glow', 'var(--accent)');
+  packBtn.hidden = false;
+  packBtn.className = 'pack-box big';
+  $('#opening-cards').replaceChildren();
+  $('#opening-actions').hidden = true;
+  $('#opening-hint').textContent = '';
+  if (!opening.overlay) {
+    opening.overlay = true;
+    pushOverlay(closeOpening);
+  }
+  let revealed = 0;
+  const best = Math.max(...cards.map((c) => c.r));
+
+  packBtn.onclick = () => {
+    haptic(40);
+    packBtn.classList.add('shake');
+    setTimeout(() => { packBtn.classList.remove('shake'); packBtn.classList.add('burst'); }, 450);
+    setTimeout(() => {
+      packBtn.hidden = true;
+      $('#opening-hint').textContent = 'Touche les disques pour les retourner';
+      $('#opening-cards').replaceChildren(...cards.map((card, i) => {
+        const f = el('button', { class: 'flip' }, el('div', { class: 'inner' },
+          el('div', { class: 'back' }),
+          el('div', { class: 'front' }, vcard(card, { isNew: fresh.has(card.id) }))));
+        f.dataset.r = card.r;
+        f.querySelector('.back').style.animationDelay = `${i * 90}ms`;
+        f.addEventListener('click', () => {
+          if (f.classList.contains('shown')) return;
+          f.classList.add('shown');
+          haptic(card.r >= 3 ? [30, 40, 60] : 12);
+          if (card.r >= 2) root.style.setProperty('--glow', `var(--r${card.r})`);
+          revealed++;
+          if (card.r === 4) $('#opening-hint').textContent = '✨ LÉGENDAIRE ! ✨';
+          else if (card.r === 3) $('#opening-hint').textContent = 'Épique !';
+          if (revealed === cards.length) finishOpening(cards, fresh, best);
+        });
+        return f;
+      }));
+    }, 900);
+  };
+}
+
+function finishOpening(cards, fresh) {
+  const left = packsLeft();
+  if (!/LÉGENDAIRE|Épique/.test($('#opening-hint').textContent)) {
+    $('#opening-hint').textContent = fresh.size ? `${plural(fresh.size, 'nouveau disque')} dans ta discothèque` : 'Que des doublons cette fois…';
+  }
+  $('#btn-next-pack').hidden = left === 0;
+  $('#btn-next-pack').textContent = `Ouvrir le suivant (${left})`;
+  $('#opening-actions').hidden = false;
+}
+
+function closeOpening() {
+  $('#opening').hidden = true;
+  if (opening) opening.overlay = false;
+  renderAll();
+}
+
+$('#btn-open-pack').addEventListener('click', openPack);
+$('#btn-close-opening').addEventListener('click', popOverlay);
+$('#btn-next-pack').addEventListener('click', openPack);
 
 // ---------- settings ----------
 $('#discogs-token').value = localStorage.getItem(TOKEN_KEY) ?? '';
@@ -698,6 +930,9 @@ function renderAll() {
   if (state.tab === 'collection') renderCollection();
   if (state.tab === 'wishlist') renderWishlist();
   if (state.tab === 'friends') renderFriends();
+  if (state.tab === 'packs') renderPacks();
+  const left = packsLeft();
+  $('#count-packs').textContent = state.packsLoaded && left ? left : '';
 }
 
 // ---------- start ----------

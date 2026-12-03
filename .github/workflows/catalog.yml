@@ -1,0 +1,37 @@
+name: Build the packs catalog
+
+# Runs when the catalog script changes on a Claude working branch, or by hand.
+on:
+  push:
+    branches: ['claude/**']
+    paths: ['scripts/build-catalog.mjs', '.github/workflows/catalog.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: catalog-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build catalog from Discogs
+        env:
+          DISCOGS_TOKEN: ${{ secrets.DISCOGS_TOKEN }}
+        run: node scripts/build-catalog.mjs
+      - name: Commit the catalog
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/
+          git diff --cached --quiet && exit 0
+          git commit -m "Build packs catalog from Discogs"
+          git push

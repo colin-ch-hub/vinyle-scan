@@ -46,9 +46,9 @@ export class LocalStore {
   #read() {
     try {
       const d = JSON.parse(this.storage.getItem(this.key) ?? 'null');
-      if (d && Array.isArray(d.members) && Array.isArray(d.items)) return d;
+      if (d && Array.isArray(d.members) && Array.isArray(d.items)) return { packs: [], ...d };
     } catch { /* fall through */ }
-    return { members: [], items: [] };
+    return { members: [], items: [], packs: [] };
   }
 
   #write(d) { this.storage.setItem(this.key, JSON.stringify(d)); }
@@ -84,6 +84,22 @@ export class LocalStore {
     const d = this.#read();
     d.items = d.items.filter((i) => i.id !== id);
     this.#write(d);
+  }
+
+  async listPacks() {
+    return this.#read().packs.slice().sort((a, b) => a.opened_at.localeCompare(b.opened_at));
+  }
+
+  async openPack(memberId, catalogVersion, { day, limit }) {
+    const d = this.#read();
+    if (d.packs.filter((p) => p.member_id === memberId && p.day === day).length >= limit) {
+      throw new Error('Plus de packs aujourd\'hui, reviens demain !');
+    }
+    const pack = { id: uuid(), group_code: this.groupCode, member_id: memberId, day,
+      seed: uuid().replace(/-/g, ''), catalog_version: catalogVersion, opened_at: new Date().toISOString() };
+    d.packs.push(pack);
+    this.#write(d);
+    return pack;
   }
 
   async moveToCollection(id) {
@@ -169,6 +185,26 @@ export class SupabaseStore {
 
   async removeItem(id) {
     await this.#req(`items?id=eq.${encodeURIComponent(id)}`, { method: 'DELETE' });
+  }
+
+  listPacks() {
+    return this.#all('packs?select=*&order=opened_at.asc');
+  }
+
+  /** The database draws the pack and enforces the daily limit. */
+  async openPack(memberId, catalogVersion) {
+    try {
+      return await this.#req('rpc/open_pack', {
+        method: 'POST', body: { p_member: memberId, p_catalog_version: catalogVersion },
+      });
+    } catch (err) {
+      const m = /Plus de packs[^"]*|Membre inconnu[^"]*/.exec(err.message);
+      if (m) throw new Error(m[0]);
+      if (/\b404\b|PGRST202|open_pack/.test(err.message)) {
+        throw new Error('Les packs ne sont pas encore activés dans la base (supabase/packs.sql).');
+      }
+      throw err;
+    }
   }
 
   async moveToCollection(id) {

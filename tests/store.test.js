@@ -76,3 +76,29 @@ test('SupabaseStore reports database errors in French', async () => {
   const offline = new SupabaseStore('potes', { url: 'https://x.supabase.co', anonKey: 'a', fetchImpl: async () => { throw new TypeError('fetch failed'); } });
   await assert.rejects(offline.listMembers(), /Pas de connexion/);
 });
+
+test('LocalStore packs: daily limit per member', async () => {
+  const s = new LocalStore('potes', new MemoryStorage());
+  const m = await s.addMember('Colin');
+  for (let i = 0; i < 3; i++) await s.openPack(m.id, 1, { day: '2026-12-03', limit: 3 });
+  await assert.rejects(s.openPack(m.id, 1, { day: '2026-12-03', limit: 3 }), /reviens demain/);
+  await s.openPack(m.id, 1, { day: '2026-12-04', limit: 3 });
+  const packs = await s.listPacks();
+  assert.equal(packs.length, 4);
+  assert.ok(packs.every((p) => p.seed.length === 32));
+});
+
+test('SupabaseStore.openPack calls the database function and keeps its message', async () => {
+  const calls = [];
+  const ok = new SupabaseStore('potes', { url: 'https://x.supabase.co', anonKey: 'k', fetchImpl: async (url, init) => {
+    calls.push({ url, body: JSON.parse(init.body) });
+    return { ok: true, status: 200, json: async () => ({ id: 'p1', seed: 'abc' }) };
+  } });
+  assert.equal((await ok.openPack('m1', 1)).seed, 'abc');
+  assert.equal(calls[0].url, 'https://x.supabase.co/rest/v1/rpc/open_pack');
+  assert.deepEqual(calls[0].body, { p_member: 'm1', p_catalog_version: 1 });
+
+  const limited = new SupabaseStore('potes', { url: 'https://x.supabase.co', anonKey: 'k', fetchImpl: async () =>
+    ({ ok: false, status: 400, json: async () => ({ message: "Plus de packs aujourd'hui, reviens demain !" }) }) });
+  await assert.rejects(limited.openPack('m1', 1), /^Error: Plus de packs aujourd'hui, reviens demain !$/);
+});
