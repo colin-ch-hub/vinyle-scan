@@ -5,7 +5,7 @@
 // A published catalog must never change (packs are re-derived from it):
 // to change the catalog, bump CATALOG_VERSION in js/packs.js and here.
 
-import { writeFile, mkdir } from 'node:fs/promises';
+import { writeFile, mkdir, access } from 'node:fs/promises';
 
 const VERSION = 1;
 const TOKEN = process.env.DISCOGS_TOKEN;
@@ -18,6 +18,11 @@ const PER_GENRE_CAP = { Rock: 900, Electronic: 450, Pop: 450, 'Funk / Soul': 350
 const DEFAULT_CAP = 150;
 // Share of the catalog per tier, from the most coveted down.
 const TIERS = [{ r: 4, share: 0.03 }, { r: 3, share: 0.07 }, { r: 2, share: 0.15 }, { r: 1, share: 0.25 }, { r: 0, share: 1 }];
+
+if (await access(OUT).then(() => true, () => false)) {
+  console.log(`data/catalog-v${VERSION}.json existe déjà : un catalogue publié ne doit plus changer.`);
+  process.exit(0);
+}
 
 if (!TOKEN) {
   console.error('DISCOGS_TOKEN manquant : ajoute-le dans Settings → Secrets and variables → Actions.');

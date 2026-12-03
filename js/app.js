@@ -778,7 +778,7 @@ function renderPacks() {
   $('#disco-bar').style.width = `${Math.max(owned.size ? 1 : 0, (owned.size / cat.cards.length) * 100)}%`;
   $('#rarity-chips').replaceChildren(...RARITIES.map((r) => {
     const have = [...owned.values()].filter((e) => e.card.r === r.id).length;
-    const chip = el('span', { class: 'rchip' }, `${r.label} `, el('i', { textContent: `${have}/${cat.byRarity[r.id].length}` }));
+    const chip = el('span', { class: `rchip ${r.key}` }, `${r.label} `, el('i', { textContent: `${have}/${cat.byRarity[r.id].length}` }));
     chip.style.color = `var(--r${r.id})`;
     return chip;
   }));
@@ -788,15 +788,17 @@ function renderPacks() {
     const o = collectionFromPacks(state.packs.filter((p) => p.member_id === m.id), cat);
     return { m, size: o.size, score: collectionScore(o), legend: [...o.values()].filter((e) => e.card.r === 4).length };
   }).filter((x) => x.size || x.m.id === state.me.id).sort((a, b) => b.score - a.score);
+  const ultraCount = (m) => [...collectionFromPacks(state.packs.filter((p) => p.member_id === m.id), cat).values()].filter((e) => e.card.r === 5).length;
   $('#ranking').replaceChildren(...ranking.map((x, i) => el('li', { class: x.m.id === state.me.id ? 'me' : '' },
     el('span', { class: 'pos', textContent: i + 1 }), avatar(x.m),
     el('span', { class: 'who' }, el('div', { class: 'name', textContent: x.m.name }),
-      el('div', { class: 'sub', textContent: `${plural(x.size, 'disque')}${x.legend ? ` · ${x.legend} légendaire${x.legend > 1 ? 's' : ''}` : ''}` })),
+      el('div', { class: 'sub', textContent: [plural(x.size, 'disque'), ultraCount(x.m) ? `${ultraCount(x.m)} ultra 🖤` : '',
+        x.legend ? `${x.legend} légendaire${x.legend > 1 ? 's' : ''}` : ''].filter(Boolean).join(' · ') })),
     el('span', { class: 'pts', textContent: `${x.score} pts` }))));
 
   // filter + grid
   $('#rarity-filter').replaceChildren(...[{ id: -1, label: 'Tous' }, ...RARITIES].map((r) => {
-    const b = el('button', { textContent: r.id === -1 ? 'Tous' : r.label, onclick: () => { state.rarityFilter = r.id; haptic(5); renderPacks(); } });
+    const b = el('button', { textContent: r.id === -1 ? 'Tous' : r.key === 'ultra' ? 'Ultra' : r.label, onclick: () => { state.rarityFilter = r.id; haptic(5); renderPacks(); } });
     b.setAttribute('aria-selected', String(state.rarityFilter === r.id));
     return b;
   }));
@@ -836,6 +838,7 @@ function showOpening(cards, fresh) {
   const root = $('#opening');
   const packBtn = $('#opening-pack');
   root.hidden = false;
+  root.classList.remove('ultra');
   root.style.setProperty('--glow', 'var(--accent)');
   packBtn.hidden = false;
   packBtn.className = 'pack-box big';
@@ -868,7 +871,12 @@ function showOpening(cards, fresh) {
           haptic(card.r >= 3 ? [30, 40, 60] : 12);
           if (card.r >= 2) root.style.setProperty('--glow', `var(--r${card.r})`);
           revealed++;
-          if (card.r === 4) $('#opening-hint').textContent = '✨ LÉGENDAIRE ! ✨';
+          if (card.r === 5) {
+            root.classList.add('ultra');
+            haptic([60, 40, 60, 40, 200]);
+            $('#opening-hint').textContent = '🖤 ULTRA LÉGENDAIRE 🖤';
+          } else if (root.classList.contains('ultra')) { /* keep the ultra message */ }
+          else if (card.r === 4) $('#opening-hint').textContent = '✨ LÉGENDAIRE ! ✨';
           else if (card.r === 3) $('#opening-hint').textContent = 'Épique !';
           if (revealed === cards.length) finishOpening(cards, fresh, best);
         });
@@ -880,7 +888,7 @@ function showOpening(cards, fresh) {
 
 function finishOpening(cards, fresh) {
   const left = packsLeft();
-  if (!/LÉGENDAIRE|Épique/.test($('#opening-hint').textContent)) {
+  if (!/LÉGENDAIRE|Épique/i.test($('#opening-hint').textContent)) {
     $('#opening-hint').textContent = fresh.size ? `${plural(fresh.size, 'nouveau disque')} dans ta discothèque` : 'Que des doublons cette fois…';
   }
   $('#btn-next-pack').hidden = left === 0;

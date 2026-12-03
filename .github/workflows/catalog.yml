@@ -4,7 +4,7 @@ name: Build the packs catalog
 on:
   push:
     branches: ['claude/**']
-    paths: ['scripts/build-catalog.mjs', '.github/workflows/catalog.yml']
+    paths: ['scripts/build-catalog*.mjs', 'scripts/catalog-lib.mjs', '.github/workflows/catalog.yml']
   workflow_dispatch:
 
 permissions:
@@ -26,7 +26,9 @@ jobs:
       - name: Build catalog from Discogs
         env:
           DISCOGS_TOKEN: ${{ secrets.DISCOGS_TOKEN }}
-        run: node scripts/build-catalog.mjs
+        run: |
+          node scripts/build-catalog.mjs
+          node scripts/build-catalog-v2.mjs
       - name: Commit the catalog
         run: |
           git config user.name "github-actions[bot]"
