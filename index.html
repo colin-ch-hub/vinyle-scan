@@ -111,6 +111,11 @@
       <!-- Ma collection -->
       <section data-view="collection" class="view" hidden>
         <h1 class="large-title">Ma collection</h1>
+        <div class="segmented" role="tablist" id="collection-mode">
+          <button data-mode="records" aria-selected="true">Disques</button>
+          <button data-mode="stats" aria-selected="false">Stats &amp; valeur</button>
+        </div>
+        <div id="collection-records">
         <div class="toolbar">
           <label class="search-pill"><svg><use href="#i-search"/></svg><input id="filter-collection" type="search" placeholder="Rechercher" aria-label="Filtrer ma collection"></label>
           <select id="sort-collection" class="pill-select" aria-label="Trier">
@@ -123,6 +128,8 @@
           <p><strong>Ta collection est vide</strong><br>Scanne un disque pour commencer.</p>
         </div>
         <ul id="list-collection" class="grid"></ul>
+        </div>
+        <div id="collection-stats" hidden></div>
       </section>
 
       <!-- Mes envies -->
@@ -155,11 +162,17 @@
             </div>
           </div>
 
+          <div id="trades" hidden>
+            <h2 class="section-title">Échanges</h2>
+            <ul id="list-trades" class="group-list trades"></ul>
+          </div>
+
           <h2 class="section-title">Ma discothèque</h2>
           <div class="group-list progress-card">
             <div class="progress-head"><strong id="disco-count">0</strong><span id="disco-total"> / 0 disques</span></div>
             <div class="progress-bar"><i id="disco-bar"></i></div>
             <div class="rarity-chips" id="rarity-chips"></div>
+            <p class="hint small holo-count" id="holo-count"></p>
           </div>
 
           <h2 class="section-title">Classement du groupe</h2>

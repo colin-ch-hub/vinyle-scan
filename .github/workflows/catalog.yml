@@ -17,7 +17,7 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -29,6 +29,7 @@ jobs:
         run: |
           node scripts/build-catalog.mjs
           node scripts/build-catalog-v2.mjs
+          node scripts/build-catalog-v3.mjs
       - name: Commit the catalog
         run: |
           git config user.name "github-actions[bot]"
